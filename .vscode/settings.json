@@ -1,0 +1,13 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "search.exclude": {
+        "**/build": true,
+        "**/install": true,
+        "**/log": true
+    },
+    "files.exclude": {
+        "**/build": true,
+        "**/install": true,
+        "**/log": true
+    }
+}
