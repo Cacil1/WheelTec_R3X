@@ -17,6 +17,7 @@ add_executable(square_driver src/square_driver.cpp)
 ament_target_dependencies(square_driver
   rclcpp
   geometry_msgs
+  nav_msgs
 )
 
 add_executable(odom_logger src/odom_logger.cpp)
