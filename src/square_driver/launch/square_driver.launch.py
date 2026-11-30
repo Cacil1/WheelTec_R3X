@@ -8,14 +8,8 @@ def generate_launch_description():
     return LaunchDescription([
         Node(
             package='square_driver',
-            executable='square_driver',
-            name='square_driver',
-            output='screen',
-        ),
-        Node(
-            package='square_driver',
-            executable='odom_logger',
-            name='odom_logger',
+            executable='square_pid',
+            name='square_pid',
             output='screen',
         ),
     ])

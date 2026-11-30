@@ -12,21 +12,20 @@ find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 
-# 
-add_executable(square_driver src/square_driver.cpp)
-ament_target_dependencies(square_driver
+# PID控制矩形路线的节点实现
+add_executable(square_pid 
+  src/pid/square_pid.cpp
+  src/pid/pid.cpp
+  src/utils.cpp
+)
+
+ament_target_dependencies(square_pid
   rclcpp
   geometry_msgs
   nav_msgs
 )
 
-add_executable(odom_logger src/odom_logger.cpp)
-ament_target_dependencies(odom_logger
-  rclcpp
-  nav_msgs
-)
-
-install(TARGETS square_driver odom_logger
+install(TARGETS square_pid
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -34,6 +33,11 @@ install(TARGETS square_driver odom_logger
 install(
   DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
+)
+
+target_include_directories(square_pid
+  PRIVATE
+  include
 )
 
 if(BUILD_TESTING)
