@@ -3,39 +3,6 @@
 
 SquareDriverPID::SquareDriverPID() : Node("square_pid")
 {
-    // ---------- 原有参数 ----------
-    edge_len_ = 1.0;
-    v_forward_ = 0.15;
-    w_max_ = 0.8;
-    deadband_turn_ = 0.008;
-    turn_comp_ = 0.005;
-    pos_tol_ = 0.02;
-    slow_zone_ = 0.1; // 注意：有了梯形减速曲线，slow_zone 的
-                      // "线性减速"职能已被取代，此参数保留但不再生效
-    settle_ = 0.25;
-    drive_timeout_ = 60.0;
-    turn_timeout_ = 15.0;
-
-    // ---------- ★ 新增 2：PID 参数 ----------
-    // 直行航向 PID：输出为角速度 w
-    // Kp 沿用原 1.5；Ki 很小（角速度限幅 0.8，积分项最多贡献 0.2 rad/s）
-    kp_heading_ = 1.5;
-    ki_heading_ = 0.8;
-    kd_heading_ = 0.05;
-    i_max_heading_ = 0.25; // 积分项最大贡献 0.25 rad/s
-
-    // 转弯 PID：输出为角速度 w
-    kp_turn_ = 2.5;
-    ki_turn_ = 0.5;
-    kd_turn_ = 0.1;
-    i_max_turn_ = 0.3;
-
-    // ---------- ★ 新增 3：梯形加减速参数 ----------
-    a_acc_lin_ = 0.10; // 直行加速度 m/s²（0→0.15 需 1.5s，平缓起步）
-    a_dec_lin_ = 0.15; // 直行减速度 m/s²（决定刹车距离）
-    w_acc_turn_ = 0.6; // 转弯角加速度 rad/s²
-    w_max_turn_ = 0.8; // 转弯最大角速度（与 w_max_ 分开，便于独立调）
-
     cmd_pub_ = create_publisher<Twist>("/cmd_vel", 10);
     odom_sub_ = create_subscription<Odometry>(
         "/odom", 10,
@@ -136,7 +103,7 @@ void SquareDriverPID::enter_drive()
     entered_tol_time_.reset();
     // ★ 梯形加减速状态复位
     v_prev_ = 0.0;         // 从静止起步，速度历史清零
-    heading_pid_->reset(); // PID 积分历史清零
+    heading_pid_->reset(yaw_); // PID 积分历史清零
     drive_deadline_ = now() + rclcpp::Duration::from_seconds(drive_timeout_);
     RCLCPP_INFO(get_logger(), "--- 第 %d 条边：直行 %.1fm（梯形加减速） ---",
                 edge_idx_ + 1, edge_len_);
@@ -150,7 +117,7 @@ void SquareDriverPID::enter_turn()
     turn_traveled_ = 0.0;
     entered_tol_time_.reset();
     w_prev_ = 0.0;
-    turn_pid_->reset();
+    turn_pid_->reset(yaw_);
     turn_deadline_ = now() + rclcpp::Duration::from_seconds(turn_timeout_);
     RCLCPP_INFO(get_logger(), "转弯 90.0°");
 }
@@ -207,7 +174,7 @@ void SquareDriverPID::step_drive(double dt)
     v_prev_ = v;          // 记录给下一周期
 
     // ---- ★ 完整 PID 航向控制 ----
-    double w = heading_pid_->update(heading_err, dt);
+    double w = heading_pid_->update(heading_err, dt, yaw_);
 
     publish_cmd(v, w);
 
@@ -253,15 +220,7 @@ void SquareDriverPID::step_turn(double dt)
         return;
     }
 
-    // ---- ★ 转弯梯形加减速（角速度版）----
-    double w_decel_limit = std::sqrt(2.0 * w_acc_turn_ * std::abs(err));
-    double w_accel_limit = std::abs(w_prev_) + w_acc_turn_ * dt;
-    double w_abs = std::min({w_max_turn_, w_accel_limit, w_decel_limit});
-    double w = (err >= 0 ? w_abs : -w_abs); // 方向跟随误差符号
-    // 注：转弯起步从 0 加速，梯形曲线使角速度平滑上升，
-    // 不再出现"瞬间给到 kp*err 的角速度"导致的甩头
-    w_prev_ = w;
-
+    double w = turn_pid_->update(err, dt, yaw_);
     publish_cmd(0.0, w);
 }
 
