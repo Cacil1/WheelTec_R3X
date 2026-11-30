@@ -13,7 +13,7 @@
   <joint name="footprint_joint" type="fixed">
     <parent link="base_footprint"/>
     <child link="base_link"/>
-    <origin xyz="0 0 0.06277" rpy="0 0 0"/>
+    <origin xyz="0 0 0.06277" rpy="0 0 3.14159"/>
   </joint>
 
   <!-- ==================== base_link：车架+电机+支架（整车坐标系原点） ==================== -->
@@ -43,7 +43,7 @@
     <parent link="base_link"/>
     <child link="wheel_left_link"/>
     <origin xyz="0.050 -0.05958 -0.0296" rpy="0 0 0"/>
-    <axis xyz="0 1 0"/>
+    <axis xyz="0 -1 0"/>
     <dynamics damping="0.001" friction="0.0"/>
   </joint>
 
@@ -73,7 +73,7 @@
     <parent link="base_link"/>
     <child link="wheel_right_link"/>
     <origin xyz="0.050 0.05958 -0.0296" rpy="0 0 0"/>
-    <axis xyz="0 1 0"/>
+    <axis xyz="0 -1 0"/>
     <dynamics damping="0.001" friction="0.0"/>
   </joint>
 
