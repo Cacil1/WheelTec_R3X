@@ -15,15 +15,11 @@ SquareDriverPID::SquareDriverPID() : Node("square_pid")
         });
 
     // 构造两个 PID 控制器
-    heading_pid_ = std::make_unique<PID>(
-        kp_heading_, ki_heading_, kd_heading_,
-        i_max_heading_, -w_max_, w_max_);
-    turn_pid_ = std::make_unique<PID>(
-        kp_turn_, ki_turn_, kd_turn_,
-        i_max_turn_, -w_max_turn_, w_max_turn_);
+    heading_pid_ = std::make_unique<PID>(kp_heading_, ki_heading_, kd_heading_, i_max_heading_, -w_max_, w_max_);
+    turn_pid_ = std::make_unique<PID>(kp_turn_, ki_turn_, kd_turn_, i_max_turn_, -w_max_turn_, w_max_turn_);
 
     timer_ = create_wall_timer(33ms, std::bind(&SquareDriverPID::control_loop, this));
-    last_loop_time_ = now(); // ★ 梯形加减速需要真实 dt
+    last_loop_time_ = now();
     RCLCPP_INFO(get_logger(), "等待 /odom ...");
 }
 
@@ -50,6 +46,7 @@ void SquareDriverPID::stop()
     publish_cmd(0.0, 0.0);
 }
 
+// 计算两次 control_loop 执行的时间间隔 dt，单位 s
 double SquareDriverPID::loop_dt()
 {
     rclcpp::Time t = now();
@@ -58,16 +55,17 @@ double SquareDriverPID::loop_dt()
     return std::clamp(dt, 1e-4, 0.2); // 防御首帧 / 卡顿
 }
 
+// 状态机主循环
 void SquareDriverPID::control_loop()
 {
     double dt = loop_dt();
 
+    // 33ms一次循环，大约等于1秒钟一次打印
     static int print_counter = 0;
     if (++print_counter >= 30)
     {
         print_counter = 0;
-        RCLCPP_INFO(get_logger(), "当前位姿: x=%.3f, y=%.3f, yaw=%+.1f°",
-                    x_, y_, rad2deg(yaw_));
+        RCLCPP_INFO(get_logger(), "当前位姿: x=%.3f, y=%.3f, yaw=%+.1f°", x_, y_, rad2deg(yaw_));
     }
 
     switch (state_)
@@ -75,6 +73,7 @@ void SquareDriverPID::control_loop()
     case State::WAIT_ODOM:
         if (odom_ready_)
         {
+            // 设置整个矩形路线的起始点
             start_x_ = x_;
             start_y_ = y_;
             start_yaw_ = yaw_;
@@ -89,7 +88,7 @@ void SquareDriverPID::control_loop()
         step_turn(dt);
         break;
     case State::DONE:
-        publish_cmd(0.0, 0.0);
+        stop();
         break;
     }
 }
@@ -97,16 +96,22 @@ void SquareDriverPID::control_loop()
 void SquareDriverPID::enter_drive()
 {
     state_ = State::DRIVE;
+
+    // 设置这一段动作的起始坐标和偏航角
     ref_x_ = x_;
     ref_y_ = y_;
     ref_yaw_ = yaw_;
+
+    // 清零进入容差区的时间戳
     entered_tol_time_.reset();
-    // ★ 梯形加减速状态复位
-    v_prev_ = 0.0;         // 从静止起步，速度历史清零
+
+    v_prev_ = 0.0;             // 从静止起步，速度历史清零
     heading_pid_->reset(yaw_); // PID 积分历史清零
+
+    // 设置直行超时截止时间戳
     drive_deadline_ = now() + rclcpp::Duration::from_seconds(drive_timeout_);
-    RCLCPP_INFO(get_logger(), "--- 第 %d 条边：直行 %.1fm（梯形加减速） ---",
-                edge_idx_ + 1, edge_len_);
+
+    RCLCPP_INFO(get_logger(), "--- 第 %d 条边：直行 %.1fm（梯形加减速） ---", edge_idx_ + 1, edge_len_);
 }
 
 void SquareDriverPID::enter_turn()
@@ -124,15 +129,19 @@ void SquareDriverPID::enter_turn()
 
 void SquareDriverPID::step_drive(double dt)
 {
+    // 计算已经行驶的距离，在世界坐标系下的偏移量
     double dx = x_ - ref_x_;
     double dy = y_ - ref_y_;
+
+    // 小车当前位置，向预设直线轨迹做投影，计算沿着预设航向的前进距离和横向偏差
     double along = dx * std::cos(ref_yaw_) + dy * std::sin(ref_yaw_);
     double lateral = -dx * std::sin(ref_yaw_) + dy * std::cos(ref_yaw_);
-    double dist_err = edge_len_ - along;
 
+    // 计算剩余的纵向距离误差和航向误差
+    double dist_err = edge_len_ - along;
     double heading_err = angle_wrap(ref_yaw_ - yaw_) - std::atan2(lateral, std::max(along, 0.05));
 
-    // ---- 到位判定（逻辑不变）----
+    // 到位判定，剩余距离小于 pos_tol_，并且稳定一段时间 settle_ 后，认为到位
     if (dist_err < pos_tol_)
     {
         if (!entered_tol_time_)
@@ -148,8 +157,9 @@ void SquareDriverPID::step_drive(double dt)
             enter_turn();
             return;
         }
+
         // 进入容差区后不再发前进指令，自然减速滑入
-        publish_cmd(0.0, 0.0);
+        stop();
         return;
     }
     else
@@ -173,14 +183,10 @@ void SquareDriverPID::step_drive(double dt)
     v = std::max(v, 0.0); // 不允许倒车
     v_prev_ = v;          // 记录给下一周期
 
-    // ---- ★ 完整 PID 航向控制 ----
+    // PID航向控制
     double w = heading_pid_->update(heading_err, dt, yaw_);
 
     publish_cmd(v, w);
-
-    // 调试观察（可选：太吵可注释）
-    // RCLCPP_DEBUG(get_logger(), "v=%.3f w=%+.3f h_err=%+.3f I=%+.3f",
-    //              v, w, heading_err, heading_pid_->integral());
 }
 
 void SquareDriverPID::step_turn(double dt)
@@ -203,7 +209,7 @@ void SquareDriverPID::step_turn(double dt)
             finish_or_next();
             return;
         }
-        publish_cmd(0.0, 0.0); // 死区内保持静止
+        stop(); // 死区内保持静止
         return;
     }
     else

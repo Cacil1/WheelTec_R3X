@@ -35,9 +35,9 @@ public:
 
 private:
     double kp_, ki_, kd_;   // P、I、D的系数
-    double i_max_, out_min_, out_max_;
-    double integral_ = 0.0;
-    double prev_fb_ = 0.0;
+    double i_max_, out_min_, out_max_;      // I项的饱和上限，PID输出的最小值和最大值
+    double integral_ = 0.0;     // 积分项的历史累积值
+    double prev_fb_ = 0.0;      // 上一帧的反馈值，用于计算D项
     double out_prev_ = 0.0;     // 上一帧的PID输出结果，用于dt异常时直接服用上次结果（若直接使用异常值计算会导致D误差极大）
 };
 
@@ -73,12 +73,12 @@ private:
     // 是否获取到第一帧odom数据
     bool odom_ready_ = false;
 
-    // 这一段动作(直线、转弯)的起始坐标和偏航角
+    // 整个矩形路线的起始坐标和偏航角
     double start_x_ = 0.0;
     double start_y_ = 0.0;
     double start_yaw_ = 0.0;
 
-    // 这一段动作(直线、转弯)的目标坐标和偏航角
+    // 这一段动作(直线、转弯)的起始坐标和偏航角
     double ref_x_ = 0.0;
     double ref_y_ = 0.0;
     double ref_yaw_ = 0.0;
@@ -121,14 +121,14 @@ private:
     std::unique_ptr<PID> turn_pid_;
 
     // 梯形加减速运行时状态
-    double v_prev_ = 0.0;
-    double w_prev_ = 0.0;
-    rclcpp::Time last_loop_time_{0, 0, RCL_ROS_TIME};
+    double v_prev_ = 0.0;       // 上一控制周期输出的线速度 v
+    double w_prev_ = 0.0;       // 上一控制周期输出的角速度 w
+    rclcpp::Time last_loop_time_{0, 0, RCL_ROS_TIME};       // 上一次 control_loop 执行的时间戳，用来计算 dt
 
-    double turn_target_ = 0.0;
-    double turn_traveled_ = 0.0;
-    int edge_idx_ = 0;
-    std::optional<rclcpp::Time> entered_tol_time_;
-    rclcpp::Time drive_deadline_{0, 0, RCL_ROS_TIME};
-    rclcpp::Time turn_deadline_{0, 0, RCL_ROS_TIME};
+    double turn_target_ = 0.0;  // 转弯目标增量角度（rad）
+    double turn_traveled_ = 0.0;    // 从本次转弯开始，已经转过的累计角度（rad）
+    int edge_idx_ = 0;  // 行驶的第n条边
+    std::optional<rclcpp::Time> entered_tol_time_;  // 进入容差区的时间戳，用于settle计时
+    rclcpp::Time drive_deadline_{0, 0, RCL_ROS_TIME};   // 直行超时截止时间戳
+    rclcpp::Time turn_deadline_{0, 0, RCL_ROS_TIME};    // 转弯超时截止时间戳
 };
