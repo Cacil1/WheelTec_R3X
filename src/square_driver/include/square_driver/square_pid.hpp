@@ -83,7 +83,7 @@ private:
     double ref_y_ = 0.0;
     double ref_yaw_ = 0.0;
 
-    // 转向开始时的偏航角
+    // 转向动作开始时的偏航角
     double turn_start_yaw_ = 0.0;
 
     double edge_len_ = 1.0;      // 正方形每条边长度，单位 m
@@ -125,7 +125,7 @@ private:
     double w_prev_ = 0.0;       // 上一控制周期输出的角速度 w
     rclcpp::Time last_loop_time_{0, 0, RCL_ROS_TIME};       // 上一次 control_loop 执行的时间戳，用来计算 dt
 
-    double turn_target_ = 0.0;  // 转弯目标增量角度（rad）
+    double turn_target_ = 0.0;  // 转弯目标角度（rad）
     double turn_traveled_ = 0.0;    // 从本次转弯开始，已经转过的累计角度（rad）
     int edge_idx_ = 0;  // 行驶的第n条边
     std::optional<rclcpp::Time> entered_tol_time_;  // 进入容差区的时间戳，用于settle计时

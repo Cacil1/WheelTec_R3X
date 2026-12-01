@@ -105,8 +105,11 @@ void SquareDriverPID::enter_drive()
     // 清零进入容差区的时间戳
     entered_tol_time_.reset();
 
-    v_prev_ = 0.0;             // 从静止起步，速度历史清零
-    heading_pid_->reset(yaw_); // PID 积分历史清零
+    // 上一控制周期输出的线速度
+    v_prev_ = 0.0;
+
+    // PID 积分历史清零
+    heading_pid_->reset(yaw_);
 
     // 设置直行超时截止时间戳
     drive_deadline_ = now() + rclcpp::Duration::from_seconds(drive_timeout_);
@@ -117,13 +120,28 @@ void SquareDriverPID::enter_drive()
 void SquareDriverPID::enter_turn()
 {
     state_ = State::TURN;
+
+    // 转向动作开始时的偏航角
     turn_start_yaw_ = yaw_;
+
+    // 转向动作的目标角度，这是一个绝对值
     turn_target_ = deg2rad(90.0) + turn_comp_;
+
+    // 从本次转弯开始，已经转过的累计角度（rad）
     turn_traveled_ = 0.0;
+
+    // 进入容差区的时间戳，用于settle计时
     entered_tol_time_.reset();
+
+    // 上一控制周期输出的角速度
     w_prev_ = 0.0;
+
+    // PID积分历史清零
     turn_pid_->reset(yaw_);
+
+    // 转向动作截止时间戳
     turn_deadline_ = now() + rclcpp::Duration::from_seconds(turn_timeout_);
+
     RCLCPP_INFO(get_logger(), "转弯 90.0°");
 }
 
@@ -137,7 +155,7 @@ void SquareDriverPID::step_drive(double dt)
     double along = dx * std::cos(ref_yaw_) + dy * std::sin(ref_yaw_);
     double lateral = -dx * std::sin(ref_yaw_) + dy * std::cos(ref_yaw_);
 
-    // 计算剩余的纵向距离误差和航向误差
+    // 计算剩余的纵向距离和航向误差
     double dist_err = edge_len_ - along;
     double heading_err = angle_wrap(ref_yaw_ - yaw_) - std::atan2(lateral, std::max(along, 0.05));
 
@@ -176,9 +194,16 @@ void SquareDriverPID::step_drive(double dt)
         return;
     }
 
-    // ---- ★ 梯形加减速：三个限制取最小 ----
+    // 梯形加减速
+
+    // 若以设定的减速度，实现刚好能在终点刹停，对应的当前时刻允许的最大安全速度。
+    // 与dist_err有关，距离目标点越近，为了实现上述目标，这个速度就越小
     double v_decel_limit = std::sqrt(2.0 * a_dec_lin_ * std::max(dist_err, 0.0));
+
+    // 上一帧速度+加速度*时间间隔 = 输出速度上限
     double v_accel_limit = v_prev_ + a_acc_lin_ * dt;
+    
+    // 设定的最大速度，计算出的理论最大速度，以及使其能在终点刹停的最大速度，这三个速度中取最小值
     double v = std::min({v_forward_, v_accel_limit, v_decel_limit});
     v = std::max(v, 0.0); // 不允许倒车
     v_prev_ = v;          // 记录给下一周期
@@ -191,10 +216,13 @@ void SquareDriverPID::step_drive(double dt)
 
 void SquareDriverPID::step_turn(double dt)
 {
+    // 记录已经转过的角度
     turn_traveled_ = angle_wrap(yaw_ - turn_start_yaw_);
+
+    // 距离目标角度的差值    
     double err = angle_wrap(turn_target_ - turn_traveled_);
 
-    // ---- 到位判定（逻辑不变）----
+    // 到位判定，剩余角度小于 deadband_turn_，并且稳定一段时间 settle_ 后，认为到位
     if (std::abs(err) < deadband_turn_)
     {
         if (!entered_tol_time_)
@@ -217,6 +245,7 @@ void SquareDriverPID::step_turn(double dt)
         entered_tol_time_.reset();
     }
 
+    // 超时保险
     if (now() > turn_deadline_)
     {
         RCLCPP_WARN(get_logger(), "转弯超时！已转 %.1f°，异常停车",
@@ -226,6 +255,7 @@ void SquareDriverPID::step_turn(double dt)
         return;
     }
 
+    // PID航向控制
     double w = turn_pid_->update(err, dt, yaw_);
     publish_cmd(0.0, w);
 }
