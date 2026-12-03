@@ -25,7 +25,11 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(get_package_share_directory('ros_gz_sim'),
                          'launch', 'gz_sim.launch.py')),
-        launch_arguments={'gz_args': '-r -v 4 empty.sdf'}.items(),
+        # launch_arguments={'gz_args': '-r -v 4 empty.sdf'}.items(),
+        # 修改使用本地的世界文件
+        launch_arguments={
+            'gz_args': f'-r -v 4 {os.path.join(pkg_share, "world", "empty.world")}'
+        }.items(),
     )
 
     # 2. robot_state_publisher：URDF + /joint_states → TF
@@ -60,6 +64,7 @@ def generate_launch_description():
             '/odom@nav_msgs/msg/Odometry[ignition.msgs.Odometry',
             '/tf@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
             '/joint_states@sensor_msgs/msg/JointState[ignition.msgs.Model',
+            '/imu@sensor_msgs/msg/Imu[ignition.msgs.IMU',
         ],
         parameters=[{'use_sim_time': True}],
         output='screen',

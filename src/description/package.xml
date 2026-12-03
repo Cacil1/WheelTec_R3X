@@ -16,5 +16,7 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <gazebo_ros gazebo_model_path="${prefix}/share"/>
+    <gazebo_ros gazebo_world_path="${prefix}/share"/>
   </export>
 </package>

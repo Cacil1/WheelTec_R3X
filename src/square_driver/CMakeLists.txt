@@ -18,14 +18,33 @@ add_executable(square_pid
   src/pid/pid.cpp
   src/utils.cpp
 )
-
 ament_target_dependencies(square_pid
   rclcpp
   geometry_msgs
   nav_msgs
 )
+target_include_directories(square_pid
+  PRIVATE
+  include
+)
 
-install(TARGETS square_pid
+# IMU/EKF控制矩形路线的节点实现
+add_executable(square_imu_ekf
+  src/imu_ekf/square_imu_ekf.cpp
+  src/pid/pid.cpp
+  src/utils.cpp
+)
+ament_target_dependencies(square_imu_ekf
+  rclcpp
+  geometry_msgs
+  nav_msgs
+)
+target_include_directories(square_imu_ekf
+  PRIVATE
+  include
+)
+
+install(TARGETS square_pid square_imu_ekf
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -33,11 +52,6 @@ install(TARGETS square_pid
 install(
   DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
-)
-
-target_include_directories(square_pid
-  PRIVATE
-  include
 )
 
 if(BUILD_TESTING)

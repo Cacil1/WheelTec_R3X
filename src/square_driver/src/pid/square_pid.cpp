@@ -1,4 +1,4 @@
-#include "square_driver/square_pid.hpp"
+#include "square_driver/square.hpp"
 #include "square_driver/utils.hpp"
 
 SquareDriverPID::SquareDriverPID() : Node("square_pid")
