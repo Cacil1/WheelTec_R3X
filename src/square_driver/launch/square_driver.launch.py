@@ -12,11 +12,4 @@ def generate_launch_description():
             name='square_pid',
             output='screen',
         ),
-        
-        # Node(
-        #     package='square_driver',
-        #     executable='square_imu_ekf',
-        #     name='square_imu_ekf',
-        #     output='screen',
-        # ),
     ])

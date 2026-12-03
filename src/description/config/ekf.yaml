@@ -1,0 +1,31 @@
+# config/ekf.yaml
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0            # EKF输出频率(Hz)
+    sensor_timeout: 0.2        # 传感器数据超时(s)，超时后仅做预测
+    two_d_mode: true           # 差速小车平面运动，强制z/roll/pitch为0
+    publish_tf: true           # 让EKF发布 odom -> base_footprint 的TF
+
+    # REP-105 坐标系名称
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint   # 与你URDF中的基座坐标系一致
+    world_frame: odom                 # 当前只做局部融合，world_frame设为odom
+
+    # --- 轮式里程计输入 ---
+    odom0: /odom
+    odom0_config: [false, false, false,   # x, y, z：不融合绝对位置(会引入漂移)
+                   false, false, false,   # roll, pitch, yaw：不融合
+                   true,  true,  false,   # vx, vy, vz：融合线速度
+                   false, false, true,    # vroll, vpitch, vyaw：融合偏航角速度
+                   false, false, false]   # ax, ay, az：不融合
+
+    # --- IMU输入 ---
+    imu0: /imu
+    imu0_config: [false, false, false,   # x, y, z
+                  false, false, true,    # roll, pitch, yaw：仅融合绝对偏航角(需IMU已校准)
+                  false, false, false,   # vx, vy, vz
+                  false, false, true,    # vroll, vpitch, vyaw：融合偏航角速度
+                  true,  false, false]   # ax：可选融合前向加速度
+    imu0_differential: false
+    imu0_remove_gravitational_acceleration: true  # 去除重力分量

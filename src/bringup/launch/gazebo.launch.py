@@ -64,7 +64,6 @@ def generate_launch_description():
             '/odom@nav_msgs/msg/Odometry[ignition.msgs.Odometry',
             '/tf@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
             '/joint_states@sensor_msgs/msg/JointState[ignition.msgs.Model',
-            '/imu@sensor_msgs/msg/Imu[ignition.msgs.IMU',
         ],
         parameters=[{'use_sim_time': True}],
         output='screen',

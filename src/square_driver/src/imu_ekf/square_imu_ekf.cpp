@@ -5,7 +5,7 @@ SquareDriverPID::SquareDriverPID() : Node("square_pid")
 {
     cmd_pub_ = create_publisher<Twist>("/cmd_vel", 10);
     odom_sub_ = create_subscription<Odometry>(
-        "/odom", 10,
+        "/odometry/filtered", 10,
         [this](const Odometry::SharedPtr msg)
         {
             x_ = msg->pose.pose.position.x;
