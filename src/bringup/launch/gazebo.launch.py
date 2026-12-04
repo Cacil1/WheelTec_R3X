@@ -55,6 +55,7 @@ def generate_launch_description():
 
     # 4. 桥接 gz-transport ↔ ROS 2
     #    [ = GZ→ROS 单向，] = ROS→GZ 单向，不写方向则双向
+    #    <gz话题名>@<ROS消息类型><方向符><gz消息类型>
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',

@@ -172,18 +172,18 @@
 
   <!-- ==================== Gazebo：差速驱动（Fortress 6.x 版插件命名） ==================== -->
   <gazebo>
-    <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">
-      <left_joint>wheel_left_joint</left_joint>
+    <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">  <!-- 插件动态库文件名和类名 -->
+      <left_joint>wheel_left_joint</left_joint>      <!-- 左轮关节名称，需要与上文描述的一致 -->
       <right_joint>wheel_right_joint</right_joint>
-      <wheel_separation>0.11916</wheel_separation>
-      <wheel_radius>0.03315</wheel_radius>
-      <max_linear_acceleration>0.033</max_linear_acceleration>
-      <topic>/cmd_vel</topic>
-      <odom_topic>/odom</odom_topic>
-      <odom_publish_frequency>30</odom_publish_frequency>
-      <tf_topic>/tf</tf_topic>
-      <frame_id>odom</frame_id>
-      <child_frame_id>base_footprint</child_frame_id>
+      <wheel_separation>0.11916</wheel_separation>    <!-- 左右轮中心之间的距离，单位米 -->
+      <wheel_radius>0.03315</wheel_radius>    <!-- 车轮半径，单位米 -->
+      <max_linear_acceleration>0.033</max_linear_acceleration>    <!-- 最大线加速度 -->
+      <topic>/cmd_vel</topic>   <!-- 订阅速度指令的话题（Gazebo侧，这里是bridge转换后的） -->
+      <odom_topic>/odom</odom_topic>    <!-- 发布里程计消息的话题 -->
+      <odom_publish_frequency>30</odom_publish_frequency>   <!-- 里程计发布频率（Hz），默认 50Hz -->
+      <tf_topic>/tf</tf_topic>    <!-- 发布 odom → child_frame_id 坐标变换的话题，描述小车相对出发时刻自身位姿的运动累积量，而不是小车在某个绝对世界地图中的真实坐标；相关联的就是robot_state_publisher节点，他描述的是机器人内部的组件的相对关系，二者共同组成TF树 -->
+      <frame_id>odom</frame_id>   <!-- 里程计坐标系名称（父坐标系） -->
+      <child_frame_id>base_footprint</child_frame_id>   <!-- 里程计的子坐标系名称，即机器人本体坐标系名称 -->
     </plugin>
   </gazebo>
 
