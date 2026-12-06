@@ -15,8 +15,8 @@ find_package(nav_msgs REQUIRED)
 # PID控制矩形路线的节点实现
 add_executable(square_pid 
   src/pid/square_pid.cpp
-  src/pid/pid.cpp
-  src/utils.cpp
+  src/utils/pid.cpp
+  src/utils/utils.cpp
 )
 ament_target_dependencies(square_pid
   rclcpp
@@ -31,8 +31,8 @@ target_include_directories(square_pid
 # IMU/EKF控制矩形路线的节点实现
 add_executable(square_imu_ekf
   src/imu_ekf/square_imu_ekf.cpp
-  src/pid/pid.cpp
-  src/utils.cpp
+  src/utils/pid.cpp
+  src/utils/utils.cpp
 )
 ament_target_dependencies(square_imu_ekf
   rclcpp
