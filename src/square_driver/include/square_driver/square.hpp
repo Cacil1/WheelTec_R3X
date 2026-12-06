@@ -7,6 +7,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nav_msgs/msg/odometry.hpp"
+#include "square_driver/pid.hpp"
 
 using Twist = geometry_msgs::msg::Twist;
 using Odometry = nav_msgs::msg::Odometry;
@@ -20,31 +21,10 @@ enum class State
     DONE
 };
 
-class PID
+class SquareDriver : public rclcpp::Node
 {
 public:
-    PID(double kp, double ki, double kd, double i_term_max,
-        double out_min, double out_max)
-        : kp_(kp), ki_(ki), kd_(kd), i_max_(i_term_max), out_min_(out_min), out_max_(out_max)
-    {
-    }
-
-    double update(double err, double dt, double fb);
-    void reset(double fb0);
-    double integral() const;
-
-private:
-    double kp_, ki_, kd_;   // P、I、D的系数
-    double i_max_, out_min_, out_max_;      // I项的饱和上限，PID输出的最小值和最大值
-    double integral_ = 0.0;     // 积分项的历史累积值
-    double prev_fb_ = 0.0;      // 上一帧的反馈值，用于计算D项
-    double out_prev_ = 0.0;     // 上一帧的PID输出结果，用于dt异常时直接服用上次结果（若直接使用异常值计算会导致D误差极大）
-};
-
-class SquareDriverPID : public rclcpp::Node
-{
-public:
-    SquareDriverPID();
+    SquareDriver();
     void emergency_stop();
 
 private:
@@ -115,6 +95,8 @@ private:
     double a_dec_lin_ = 0.15;    // 直线行驶【线减速度】 m/s²
     double w_acc_turn_ = 0.6;    // 转弯时【角加速度】 rad/s²（暂未使用）
     double w_max_turn_ = 0.8;    // 转弯最大角速度 rad/s（暂未使用）
+
+    double w_measured_ = 0.0; 
 
     // PID 控制器实例
     std::unique_ptr<PID> heading_pid_;

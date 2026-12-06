@@ -1,7 +1,7 @@
 #include "square_driver/square.hpp"
 #include "square_driver/utils.hpp"
 
-SquareDriverPID::SquareDriverPID() : Node("square_pid")
+SquareDriver::SquareDriver() : Node("square_pid")
 {
     cmd_pub_ = create_publisher<Twist>("/cmd_vel", 10);
     odom_sub_ = create_subscription<Odometry>(
@@ -18,12 +18,12 @@ SquareDriverPID::SquareDriverPID() : Node("square_pid")
     heading_pid_ = std::make_unique<PID>(kp_heading_, ki_heading_, kd_heading_, i_max_heading_, -w_max_, w_max_);
     turn_pid_ = std::make_unique<PID>(kp_turn_, ki_turn_, kd_turn_, i_max_turn_, -w_max_turn_, w_max_turn_);
 
-    timer_ = create_wall_timer(33ms, std::bind(&SquareDriverPID::control_loop, this));
+    timer_ = create_wall_timer(33ms, std::bind(&SquareDriver::control_loop, this));
     last_loop_time_ = now();
     RCLCPP_INFO(get_logger(), "等待 /odom ...");
 }
 
-void SquareDriverPID::emergency_stop()
+void SquareDriver::emergency_stop()
 {
     RCLCPP_WARN(get_logger(), "Ctrl-C，发布急停指令...");
     geometry_msgs::msg::Twist zero;
@@ -34,20 +34,20 @@ void SquareDriverPID::emergency_stop()
     }
 }
 
-void SquareDriverPID::publish_cmd(double vx, double wz)
+void SquareDriver::publish_cmd(double vx, double wz)
 {
     Twist t;
     t.linear.x = vx;
     t.angular.z = wz;
     cmd_pub_->publish(t);
 }
-void SquareDriverPID::stop()
+void SquareDriver::stop()
 {
     publish_cmd(0.0, 0.0);
 }
 
 // 计算两次 control_loop 执行的时间间隔 dt，单位 s
-double SquareDriverPID::loop_dt()
+double SquareDriver::loop_dt()
 {
     rclcpp::Time t = now();
     double dt = (t - last_loop_time_).seconds();
@@ -56,7 +56,7 @@ double SquareDriverPID::loop_dt()
 }
 
 // 状态机主循环
-void SquareDriverPID::control_loop()
+void SquareDriver::control_loop()
 {
     double dt = loop_dt();
 
@@ -93,7 +93,7 @@ void SquareDriverPID::control_loop()
     }
 }
 
-void SquareDriverPID::enter_drive()
+void SquareDriver::enter_drive()
 {
     state_ = State::DRIVE;
 
@@ -117,7 +117,7 @@ void SquareDriverPID::enter_drive()
     RCLCPP_INFO(get_logger(), "--- 第 %d 条边：直行 %.1fm（梯形加减速） ---", edge_idx_ + 1, edge_len_);
 }
 
-void SquareDriverPID::enter_turn()
+void SquareDriver::enter_turn()
 {
     state_ = State::TURN;
 
@@ -145,7 +145,7 @@ void SquareDriverPID::enter_turn()
     RCLCPP_INFO(get_logger(), "转弯 90.0°");
 }
 
-void SquareDriverPID::step_drive(double dt)
+void SquareDriver::step_drive(double dt)
 {
     // 计算已经行驶的距离，在世界坐标系下的偏移量
     double dx = x_ - ref_x_;
@@ -214,7 +214,7 @@ void SquareDriverPID::step_drive(double dt)
     publish_cmd(v, w);
 }
 
-void SquareDriverPID::step_turn(double dt)
+void SquareDriver::step_turn(double dt)
 {
     // 记录已经转过的角度
     turn_traveled_ = angle_wrap(yaw_ - turn_start_yaw_);
@@ -260,7 +260,7 @@ void SquareDriverPID::step_turn(double dt)
     publish_cmd(0.0, w);
 }
 
-void SquareDriverPID::finish_or_next()
+void SquareDriver::finish_or_next()
 {
     edge_idx_++;
     if (edge_idx_ >= 4)
@@ -284,7 +284,7 @@ int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
     rclcpp::executors::SingleThreadedExecutor exec;
-    auto node = std::make_shared<SquareDriverPID>();
+    auto node = std::make_shared<SquareDriver>();
     exec.add_node(node);
     exec.spin();
     node->emergency_stop();

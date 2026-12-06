@@ -17,7 +17,7 @@ ekf_filter_node:
     odom0_config: [false, false, false,   # x, y, z：不融合绝对位置(会引入漂移)
                    false, false, false,   # roll, pitch, yaw：不融合
                    true,  true,  false,   # vx, vy, vz：融合线速度
-                   false, false, true,    # vroll, vpitch, vyaw：融合偏航角速度
+                   false, false, false,    # vroll, vpitch, vyaw：融合偏航角速度
                    false, false, false]   # ax, ay, az：不融合
 
     # --- IMU输入 ---
@@ -26,6 +26,6 @@ ekf_filter_node:
                   false, false, true,    # roll, pitch, yaw：仅融合绝对偏航角(需IMU已校准)
                   false, false, false,   # vx, vy, vz
                   false, false, true,    # vroll, vpitch, vyaw：融合偏航角速度
-                  true,  false, false]   # ax：可选融合前向加速度
+                  false,  false, false]   # ax：可选融合前向加速度
     imu0_differential: false
     imu0_remove_gravitational_acceleration: true  # 去除重力分量
