@@ -7,11 +7,11 @@ from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
-from launch.actions import TimerAction
+
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('description')
-    urdf = os.path.join(pkg_share, 'urdf', 'r3x.urdf')
+    urdf = os.path.join(pkg_share, 'urdf', 'r3x_nav2.urdf')
     with open(urdf) as f:
         robot_description = f.read()
 
@@ -55,6 +55,7 @@ def generate_launch_description():
 
     # 4. 桥接 gz-transport ↔ ROS 2
     #    [ = GZ→ROS 单向，] = ROS→GZ 单向，不写方向则双向
+    #    <gz话题名>@<ROS消息类型><方向符><gz消息类型>
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
@@ -64,31 +65,9 @@ def generate_launch_description():
             '/odom@nav_msgs/msg/Odometry[ignition.msgs.Odometry',
             '/tf@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
             '/joint_states@sensor_msgs/msg/JointState[ignition.msgs.Model',
-            '/imu@sensor_msgs/msg/Imu[ignition.msgs.IMU',
         ],
         parameters=[{'use_sim_time': True}],
         output='screen',
     )
 
-    # EKF融合节点
-    ekf_config = os.path.join(
-        get_package_share_directory('description'),
-        'config',
-        'ekf.yaml'
-    )
-
-    ekf_node = Node(
-        package='robot_localization',
-        executable='ekf_node',
-        name='ekf_filter_node',
-        output='screen',
-        parameters=[ekf_config],
-    )
-
-    # 使用TimerAction延迟启动EKF，确保odom和imu话题已有数据
-    delayed_ekf = TimerAction(
-        period=5.0,  # 延迟5秒
-        actions=[ekf_node]
-    )
-
-    return LaunchDescription([gazebo, rsp, spawn, bridge, delayed_ekf])
+    return LaunchDescription([gazebo, rsp, spawn, bridge])

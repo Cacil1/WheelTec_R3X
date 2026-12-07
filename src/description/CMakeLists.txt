@@ -10,7 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 
 install(
-  DIRECTORY urdf meshes world config
+  DIRECTORY urdf meshes world
   DESTINATION share/${PROJECT_NAME}
 )
 

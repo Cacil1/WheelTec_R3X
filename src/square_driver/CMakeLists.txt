@@ -11,6 +11,11 @@ find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
 
 # PID控制矩形路线的节点实现
 add_executable(square_pid 
@@ -44,13 +49,25 @@ target_include_directories(square_imu_ekf
   include
 )
 
-install(TARGETS square_pid square_imu_ekf
+# NAV2控制矩形路线的节点实现
+add_executable(square_nav2
+  src/nav2/square_nav2.cpp
+)
+ament_target_dependencies(square_nav2
+  rclcpp
+  nav2_msgs
+  geometry_msgs
+  tf2
+  tf2_geometry_msgs
+)
+
+install(TARGETS square_pid square_imu_ekf square_nav2
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # 安装本功能包的launch文件
 install(
-  DIRECTORY launch
+  DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
 )
 

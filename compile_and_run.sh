@@ -8,4 +8,7 @@ source install/setup.bash
 # ros2 launch bringup gazebo.launch.py
 
 # IMU+EKF
-ros2 launch bringup gazebo.imu_ekf.launch.py
+# ros2 launch bringup gazebo.imu_ekf.launch.py
+
+# NAV2
+ros2 launch bringup gazebo.nav2.launch.py

@@ -177,7 +177,7 @@
       <right_joint>wheel_right_joint</right_joint>
       <wheel_separation>0.11916</wheel_separation>    <!-- 左右轮中心之间的距离，单位米 -->
       <wheel_radius>0.03315</wheel_radius>    <!-- 车轮半径，单位米 -->
-      <max_linear_acceleration>0.033</max_linear_acceleration>    <!-- 最大线加速度 -->
+      <max_linear_acceleration>0.5</max_linear_acceleration>    <!-- 最大线加速度 -->
       <topic>/cmd_vel</topic>   <!-- 订阅速度指令的话题（Gazebo侧，这里是bridge转换后的） -->
       <odom_topic>/odom</odom_topic>    <!-- 发布里程计消息的话题 -->
       <odom_publish_frequency>30</odom_publish_frequency>   <!-- 里程计发布频率（Hz），默认 50Hz -->
