@@ -25,18 +25,21 @@ public:
         }
 
         // 定义矩形 4 个角点 (基于 map 坐标系)
-        // 假设从 (0,0) 出发，边长 2.0m，先向 +X，再向 +Y
-        waypoints_.push_back(make_pose(2.0, 0.0, 0.0));   // 第 1 角点
-        waypoints_.push_back(make_pose(2.0, 2.0, 90.0));  // 第 2 角点
-        waypoints_.push_back(make_pose(0.0, 2.0, 180.0)); // 第 3 角点
+        // 位姿 = 位置 + 朝向，位置好理解，朝向就是达到之后车头的朝向
+        // make_pose(x, y, yaw) = "到 (x,y) 去，到了之后车头朝 yaw 方向"
+        // 0 度：朝向 map 坐标系的 +X 轴方向;90 度：朝向 map 坐标系的 +Y 轴方向;以此逆时针推算
+        // 实际测试发现，位置到了就算到，角度是在收到新的途径点之后才开始转动的，与上面描述的不符;可以更换规划器以实现上述目标
+        waypoints_.push_back(make_pose(1.5, 0.0, 0.0));   // 第 1 角点
+        waypoints_.push_back(make_pose(1.5, 1.5, 90.0));  // 第 2 角点
+        waypoints_.push_back(make_pose(0.0, 1.5, 180.0)); // 第 3 角点
         waypoints_.push_back(make_pose(0.0, 0.0, 270.0)); // 返回起点
 
-        // 等待一下，然后发送第一个目标
-        timer_ = create_wall_timer(std::chrono::seconds(2),
-                                   std::bind(&SquareNavClient::send_next_goal, this));
+        // 在结束回调中链式调用
+        send_next_goal();
     }
 
 private:
+    // 组装PoseStamped消息，内部x/y都是原样填入，但是yaw要转换成四元数
     geometry_msgs::msg::PoseStamped make_pose(double x, double y, double yaw_deg)
     {
         geometry_msgs::msg::PoseStamped pose;
@@ -45,18 +48,19 @@ private:
         pose.pose.position.x = x;
         pose.pose.position.y = y;
 
+        // 四元数转换
         tf2::Quaternion q;
         q.setRPY(0, 0, yaw_deg * M_PI / 180.0);
         pose.pose.orientation = tf2::toMsg(q);
         return pose;
     }
 
+    // 发送下一个目标
     void send_next_goal()
     {
         if (current_waypoint_ >= waypoints_.size())
         {
             RCLCPP_INFO(get_logger(), "=== 矩形导航完成 ===");
-            timer_->cancel();
             return;
         }
 
@@ -69,6 +73,8 @@ private:
                     goal_msg.pose.pose.position.y);
 
         auto send_goal_options = rclcpp_action::Client<NavigateToPose>::SendGoalOptions();
+
+        // 注册响应、实时反馈和结果的回调函数
         send_goal_options.goal_response_callback =
             std::bind(&SquareNavClient::goal_response_callback, this, std::placeholders::_1);
         send_goal_options.feedback_callback =
@@ -99,6 +105,7 @@ private:
                              "剩余距离: %.2f m", feedback->distance_remaining);
     }
 
+    // 链式处理，成功后立刻发送下一个点
     void result_callback(const GoalHandle::WrappedResult &result)
     {
         if (result.code == rclcpp_action::ResultCode::SUCCEEDED)
@@ -110,14 +117,12 @@ private:
         else
         {
             RCLCPP_ERROR(get_logger(), "导航失败 (code: %d)", static_cast<int>(result.code));
-            timer_->cancel();
         }
     }
 
     rclcpp_action::Client<NavigateToPose>::SharedPtr action_client_;
-    rclcpp::TimerBase::SharedPtr timer_;
-    std::vector<geometry_msgs::msg::PoseStamped> waypoints_;
-    size_t current_waypoint_;
+    std::vector<geometry_msgs::msg::PoseStamped> waypoints_;        // 途经点
+    size_t current_waypoint_;       // 第n个角
 };
 
 int main(int argc, char **argv)

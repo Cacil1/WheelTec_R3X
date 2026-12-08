@@ -66,7 +66,7 @@ private:
     // 转向动作开始时的偏航角
     double turn_start_yaw_ = 0.0;
 
-    double edge_len_ = 1.0;      // 正方形每条边长度，单位 m
+    double edge_len_ = 2.0;      // 正方形每条边长度，单位 m
     double v_forward_ = 0.15;    // 直行目标巡航速度 m/s
     double w_max_ = 0.8;         // 航向PID输出的角速度限幅，rad/s；航向纠偏最大转速
     double deadband_turn_ = 0.008;// 转弯角度死区，rad。误差小于这个值，进入稳定计时区
